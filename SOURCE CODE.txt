@@ -1,0 +1,57 @@
+// Include the library for the DHT sensor
+#include "DHT.h"
+
+// Define the pins we are using
+#define DHT_PIN 2        // The DHT data pin is connected to Arduino pin 2
+#define MQ2_PIN A0       // The MQ2 analog out pin is connected to Arduino pin A0
+#define LED_PIN 7        // The alarm LED is connected to pin 7
+#define BUZZER_PIN 8     // The alarm buzzer is connected to pin 8
+
+// Define the thresholds for the alarm
+const int SMOKE_THRESHOLD = 350; // You can adjust this value (100-1023)
+const int TEMP_THRESHOLD = 50;   // Alarm triggers if temp is above 50°C
+
+// --- CORRECTED LINE ---
+// Initialize the DHT sensor object for the DHT22
+DHT dht(DHT_PIN, DHT22);
+
+void setup() {
+  // Start the serial monitor to print readings
+  Serial.begin(9600);
+  
+  // Set the pin modes for our output devices (LED and Buzzer)
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  
+  // Start the DHT sensor
+  dht.begin();
+}
+
+void loop() {
+  // Wait a couple of seconds between readings
+  delay(2000);
+
+  // Read the temperature from the DHT sensor
+  float temperature = dht.readTemperature();
+  
+  // Read the analog value from the MQ-2 smoke sensor
+  int smokeValue = analogRead(MQ2_PIN);
+
+  // Print the sensor values to the Serial Monitor to see what's happening
+  Serial.print("Temperature: ");
+  Serial.print(temperature);
+  Serial.print("°C  |  Smoke Level: ");
+  Serial.println(smokeValue);
+
+  // Check if either temperature or smoke level is above our threshold
+  if (temperature > TEMP_THRESHOLD || smokeValue > SMOKE_THRESHOLD) {
+    // --- TRIGGER ALARM ---
+    Serial.println("ALARM! Fire or Gas Detected!");
+    digitalWrite(LED_PIN, HIGH); // Turn the LED ON
+    tone(BUZZER_PIN, 1000);      // Turn the Buzzer ON with a 1000Hz tone
+  } else {
+    // --- SYSTEM NORMAL ---
+    digitalWrite(LED_PIN, LOW);  // Turn the LED OFF
+    noTone(BUZZER_PIN);          // Turn the Buzzer OFF
+  }
+}
